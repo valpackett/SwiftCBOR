@@ -3,11 +3,11 @@ import XCTest
 @testable import SwiftCBOR
 
 final class BulkDataDecodingTests: XCTestCase {
-    struct BinaryRecord: Codable, Equatable {
+    private struct BinaryRecord: Codable, Equatable {
         let payload: Data
     }
 
-    struct WrappedData: Decodable {
+    private struct WrappedData: Decodable {
         let payload: Data
 
         init(from decoder: Decoder) throws {
@@ -16,16 +16,23 @@ final class BulkDataDecodingTests: XCTestCase {
     }
 
     func testBulkByteStringThroughEachContainer() throws {
-        let payload = Data((0...255).map { UInt8($0) })
         let encoder = CodableCBOREncoder()
         let decoder = CodableCBORDecoder()
 
-        for bytes in [Data(), payload] {
+        for count in [0, 23, 24, 255, 256, 65_535, 65_536] {
+            let bytes = Data(repeating: 0xab, count: count)
             let record = BinaryRecord(payload: bytes)
+            let array = [bytes, Data([0xcd])]
             XCTAssertEqual(try decoder.decode(BinaryRecord.self, from: encoder.encode(record)), record)
-            XCTAssertEqual(try decoder.decode([Data].self, from: encoder.encode([bytes])), [bytes])
+            XCTAssertEqual(try decoder.decode([Data].self, from: encoder.encode(array)), array)
             XCTAssertEqual(try decoder.decode(WrappedData.self, from: encoder.encode(bytes)).payload, bytes)
         }
+    }
+
+    func testDecodesByteStringWithEightByteLength() throws {
+        let encoded = Data([0x5b, 0, 0, 0, 0, 0, 0, 0, 1, 0xab])
+        let decoded = try CodableCBORDecoder().decode(WrappedData.self, from: encoded)
+        XCTAssertEqual(decoded.payload, Data([0xab]))
     }
 
     func testPreservesDepthLimitForNestedData() throws {
@@ -55,9 +62,8 @@ final class BulkDataDecodingTests: XCTestCase {
         )
     }
 
-    func testTruncatedRecordThrows() throws {
-        let record = BinaryRecord(payload: Data(repeating: 42, count: 256))
-        let bytes = try CodableCBOREncoder().encode(record)
-        XCTAssertThrowsError(try CodableCBORDecoder().decode(BinaryRecord.self, from: bytes.dropLast()))
+    func testTruncatedByteStringThrows() throws {
+        let bytes = try CodableCBOREncoder().encode(Data(repeating: 42, count: 256))
+        XCTAssertThrowsError(try CodableCBORDecoder().decode(WrappedData.self, from: bytes.dropLast()))
     }
 }

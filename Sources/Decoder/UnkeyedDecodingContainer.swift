@@ -45,7 +45,7 @@ extension _CBORDecoder {
                 case 0x59:
                     return Int(try read(UInt16.self))
                 case 0x5a:
-                    return Int(try read(UInt32.self))
+                    return Int(exactly: try read(UInt32.self))
                 case 0x5b:
                     return Int(exactly: try read(UInt64.self))
                 default:

@@ -113,6 +113,7 @@ extension _CBORDecoder: Decoder {
 
     func decode<T: Decodable>(_ type: T.Type) throws -> T {
         if type == Data.self, let format = self.data.first, (0x40...0x5b).contains(format) {
+            // Foundation's Data initializer reads bytes one at a time from an unkeyed container.
             let container = try self.makeUnkeyedContainer()
             return try container.decodeByteString() as! T
         }
