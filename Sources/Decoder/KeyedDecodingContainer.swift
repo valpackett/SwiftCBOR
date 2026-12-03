@@ -172,7 +172,7 @@ extension _CBORDecoder.KeyedContainer: KeyedDecodingContainerProtocol {
         let innerDecoder = _CBORDecoder(data: container.data, options: self.options, currentDepth: self.currentDepth + 1)
         innerDecoder.codingPath = self.codingPath + [key]
         innerDecoder.userInfo = self.userInfo
-        return try T(from: innerDecoder)
+        return try innerDecoder.decode(type)
     }
 
     func nestedUnkeyedContainer(forKey key: Key) throws -> UnkeyedDecodingContainer {
