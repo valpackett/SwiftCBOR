@@ -45,9 +45,9 @@ extension _CBORDecoder {
                 case 0x59:
                     return Int(try read(UInt16.self))
                 case 0x5a:
-                    return Int(try read(UInt32.self))
+                    return Int(exactly: try read(UInt32.self))
                 case 0x5b:
-                    return Int(try read(UInt64.self))
+                    return Int(exactly: try read(UInt64.self))
                 default:
                     return nil
                 }
@@ -60,6 +60,16 @@ extension _CBORDecoder {
 
         private var _nestedContainers: [CBORDecodingContainer]?
         private var isReadingUntilBreak = false
+
+        func decodeByteString() throws -> Data {
+            guard let count = self.count, count <= self.data.endIndex - self.index else {
+                throw unexpectedEndOfDataError(codingPath: self.codingPath)
+            }
+            let start = self.index
+            self.index += count
+            self.currentIndex = count
+            return Data(self.data[start..<self.index])
+        }
 
         /// The containers for the items of this array.
         ///
@@ -213,7 +223,7 @@ extension _CBORDecoder.UnkeyedContainer: UnkeyedDecodingContainer {
         let innerDecoder = _CBORDecoder(data: container.data, options: self.options, currentDepth: self.currentDepth + 1)
         innerDecoder.codingPath = self.codingPath + [AnyCodingKey(intValue: self.currentIndex)]
         innerDecoder.userInfo = self.userInfo
-        return try T(from: innerDecoder)
+        return try innerDecoder.decode(type)
     }
 
     func nestedUnkeyedContainer() throws -> UnkeyedDecodingContainer {

@@ -238,7 +238,7 @@ extension _CBORDecoder.SingleValueContainer: SingleValueDecodingContainer {
         let decoder = _CBORDecoder(data: self.data, options: self.options, currentDepth: self.currentDepth + 1)
         decoder.codingPath = self.codingPath
         decoder.userInfo = self.userInfo
-        let value = try T(from: decoder)
+        let value = try decoder.decode(type)
         if let nextIndex = decoder.container?.index {
             self.index = nextIndex
         }

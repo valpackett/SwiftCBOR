@@ -111,7 +111,20 @@ extension _CBORDecoder: Decoder {
         return KeyedDecodingContainer(container)
     }
 
+    func decode<T: Decodable>(_ type: T.Type) throws -> T {
+        if type == Data.self, let format = self.data.first, (0x40...0x5b).contains(format) {
+            // Foundation's Data initializer reads bytes one at a time from an unkeyed container.
+            let container = try self.makeUnkeyedContainer()
+            return try container.decodeByteString() as! T
+        }
+        return try T(from: self)
+    }
+
     func unkeyedContainer() throws -> UnkeyedDecodingContainer {
+        return try self.makeUnkeyedContainer()
+    }
+
+    private func makeUnkeyedContainer() throws -> UnkeyedContainer {
         guard self.currentDepth < self.options.maximumDepth else {
             let context = DecodingError.Context(
                 codingPath: self.codingPath,
