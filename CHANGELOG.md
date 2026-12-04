@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+### Fixed
+
+- Nested `Data` values encoded as definite-length byte strings now decode in bulk, avoiding the substantial decoding time and memory overhead introduced in 0.7.0.
+
 ## 0.7.0
 
 ### Added
